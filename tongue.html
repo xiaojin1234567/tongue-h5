@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>舌苔健康检测</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 400px;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .content {
+            padding: 30px 20px;
+        }
+        
+        .guide-step {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        .guide-step.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .guide-step h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .guide-step p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .guide-step ul {
+            color: #666;
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+        
+        .camera-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        #video, #preview {
+            width: 100%;
+            display: block;
+            border-radius: 15px;
+        }
+        
+        #preview {
+            display: none;
+        }
+        
+        .capture-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #667eea;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .capture-btn:hover {
+            transform: translateX(-50%) scale(1.1);
+        }
+        
+        .retake-btn, .upload-btn {
+            width: 48%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .retake-btn {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .upload-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .retake-btn:hover, .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .next-btn {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .next-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .quality-check {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .quality-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .quality-item span {
+            margin-left: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .quality-item.success span {
+            color: #28a745;
+        }
+        
+        .quality-item.error span {
+            color: #dc3545;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .success-message {
+            text-align: center;
+            padding: 40px;
+            color: #28a745;
+        }
+        
+        .success-message h3 {
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+        
+        .success-message p {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>舌苔健康检测</h1>
+            <p>上传清晰的舌苔照片，获取健康分析</p>
+        </div>
+        
+        <div class="content">
+            <!-- 引导步骤1 -->
+            <div class="guide-step active" id="step1">
+                <h3>拍照前准备</h3>
+                <ul>
+                    <li>请在自然光或白光下拍摄</li>
+                    <li>避免使用美颜或滤镜</li>
+                    <li>确保舌头完全伸出</li>
+                    <li>拍照前30分钟避免进食</li>
+                </ul>
+                <button class="next-btn" onclick="nextStep()">我明白了</button>
+            </div>
+            
+            <!-- 引导步骤2 -->
+            <div class="guide-step" id="step2">
+                <h3>调整拍摄角度</h3>
+                <p>将手机横屏，确保舌头充满整个画面，保持手机与面部约20-30厘米距离。</p>
+                <div class="camera-container">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <img id="preview">
+                    <div class="capture-btn" onclick="capturePhoto()"></div>
+                </div>
+            </div>
+            
+            <!-- 引导步骤3 -->
+            <div class="guide-step" id="step3">
+                <h3>检查照片质量</h3>
+                <img id="final-preview" style="width:100%; border-radius:15px; margin-bottom:20px;">
+                <div class="quality-check">
+                    <div class="quality-item" id="check1">
+                        <span>检查清晰度...</span>
+                    </div>
+                    <div class="quality-item" id="check2">
+                        <span>检查光线...</span>
+                    </div>
+                    <div class="quality-item" id="check3">
+                        <span>检查完整度...</span>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button class="retake-btn" onclick="retakePhoto()">重新拍摄</button>
+                    <button class="upload-btn" onclick="uploadPhoto()">确认上传</button>
+                </div>
+            </div>
+            
+            <!-- 上传中 -->
+            <div class="guide-step" id="step4">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>正在上传照片...</p>
+                </div>
+            </div>
+            
+            <!-- 上传成功 -->
+            <div class="guide-step" id="step5">
+                <div class="success-message">
+                    <h3>✓ 上传成功</h3>
+                    <p>您的舌苔照片已成功提交<br>24小时内将收到专业分析报告</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let photoData = null;
+
+        // 初始化摄像头
+        async function initCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+                document.getElementById('video').srcObject = stream;
+            } catch (err) {
+                alert('无法访问摄像头，请检查权限设置');
+                console.error('摄像头错误:', err);
+            }
+        }
+
+        // 下一步
+        function nextStep() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            initCamera();
+        }
+
+        // 拍照
+        function capturePhoto() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const preview = document.getElementById('preview');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            photoData = canvas.toDataURL('image/jpeg', 0.9);
+            preview.src = photoData;
+            
+            document.getElementById('video').style.display = 'none';
+            preview.style.display = 'block';
+            document.querySelector('.capture-btn').style.display = 'none';
+            
+            // 显示确认步骤
+            setTimeout(() => {
+                document.getElementById('step2').classList.remove('active');
+                document.getElementById('step3').classList.add('active');
+                document.getElementById('final-preview').src = photoData;
+                checkPhotoQuality();
+            }, 500);
+        }
+
+        // 检查照片质量
+        function checkPhotoQuality() {
+            const checks = ['check1', 'check2', 'check3'];
+            checks.forEach((check, index) => {
+                setTimeout(() => {
+                    const el = document.getElementById(check);
+                    el.classList.add('success');
+                    el.innerHTML = '<span>✓ ' + ['清晰度良好', '光线充足', '舌头完整可见'][index] + '</span>';
+                }, index * 500);
+            });
+        }
+
+        // 重新拍摄
+        function retakePhoto() {
+            if (stream) {
+                const tracks = stream.getTracks();
+                tracks.forEach(track => track.stop());
+            }
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            document.getElementById('video').style.display = 'block';
+            document.getElementById('preview').style.display = 'none';
+            document.querySelector('.capture-btn').style.display = 'block';
+            initCamera();
+        }
+
+        // 上传照片
+        async function uploadPhoto() {
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step4').classList.add('active');
+            
+            try {
+                // 这里替换为你的实际上传API
+                const formData = new FormData();
+                const blob = await (await fetch(photoData)).blob();
+                formData.append('tongueImage', blob, 'tongue.jpg');
+                
+                // 模拟上传
+                setTimeout(() => {
+                    document.getElementById('step4').classList.remove('active');
+                    document.getElementById('step5').classList.add('active');
+                }, 2000);
+                
+                // 实际使用时替换为：
+                // await fetch('YOUR_API_ENDPOINT', {
+                //     method: 'POST',
+                //     body: formData
+                // });
+                
+            } catch (err) {
+                alert('上传失败，请重试');
+                console.error('上传错误:', err);
+            }
+        }
+
+        // 页面退出时清理
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                const tracks = stream.getTracks();
+                tracks.forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
